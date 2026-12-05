@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Send details to your ninong · NinongPay</title>
+  <meta name="description" content="Fill in your child's details for their ninong or ninang's NinongPay list.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    form label { display: block; font-weight: 600; font-size: 15px; margin: 14px 0 4px; }
+    form input { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; }
+    form small { color: var(--muted); font-size: 13px; }
+    button.cta { border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+    .ghost { background: #eef4ff; color: var(--blue); }
+    .box { background: #eef4ff; border-radius: 12px; padding: 12px 16px; margin: 14px 0; word-break: break-all; }
+    .err { color: #c62828; font-weight: 600; }
+    dl { margin: 8px 0; } dt { font-weight: 600; font-size: 14px; color: var(--muted); } dd { margin: 0 0 8px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand"><img src="icon.png" alt=""><a href="./">NinongPay</a></div>
+      <nav><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="support.html">Support</a></nav>
+    </div>
+  </header>
+  <main><div class="wrap">
+
+    <!-- 1. Parent: fill in the form -->
+    <section id="fill">
+      <h1>Send your child's details</h1>
+      <p id="asker">Your ninong or ninang uses NinongPay to keep track of aguinaldo and birthdays.</p>
+      <p class="muted">Only fill in what you're comfortable sharing. The details go into a link you send them yourself; they're not saved on this website.</p>
+      <form id="form" novalidate>
+        <label for="name">Child's full name *</label>
+        <input id="name" autocomplete="off" maxlength="80" required>
+        <label for="nickname">Nickname</label>
+        <input id="nickname" autocomplete="off" maxlength="40">
+        <label for="birthday">Birthday</label>
+        <input id="birthday" type="date">
+        <label for="gcash">GCash number</label>
+        <input id="gcash" inputmode="tel" placeholder="09XX XXX XXXX" maxlength="20">
+        <small>The number the aguinaldo should be sent to, e.g. yours.</small>
+        <label for="wishlist">Wishlist link</label>
+        <input id="wishlist" inputmode="url" placeholder="https://shopee.ph/..." maxlength="300">
+        <label for="note">Note</label>
+        <input id="note" autocomplete="off" maxlength="80" placeholder="e.g. Anak ni Lisa">
+        <p id="formErr" class="err" hidden></p>
+        <p><button class="cta" type="submit">Make the link</button></p>
+      </form>
+    </section>
+
+    <!-- 2. Parent: send the link back -->
+    <section id="made" hidden>
+      <h1>Send this link back</h1>
+      <p>Send it to your ninong or ninang on Messenger, Viber or text. When they open it, NinongPay adds your child to their list.</p>
+      <div class="box" id="madeLink"></div>
+      <p><button class="cta" type="button" id="shareBtn">Share link</button> <button class="cta ghost" type="button" id="copyBtn">Copy link</button></p>
+      <p class="muted" id="copied" hidden>Copied!</p>
+      <p><a href="#" id="again">Fill in another child</a></p>
+    </section>
+
+    <!-- 3. Ninong: open it in the app -->
+    <section id="open" hidden>
+      <h1>Add to NinongPay</h1>
+      <p>Someone sent you their child's details:</p>
+      <dl id="details"></dl>
+      <p><a class="cta" id="openApp" href="#">Open in NinongPay</a></p>
+      <p class="muted">Nothing happens? Copy the link, then in NinongPay tap <b>Add</b> → <b>Paste a link from a parent</b>. Adding from a link is part of NinongPay Pro.</p>
+      <p><button class="cta ghost" type="button" id="copyBtn2">Copy link</button></p>
+      <p class="muted" id="copied2" hidden>Copied!</p>
+    </section>
+
+    <section id="bad" hidden>
+      <h1>This link doesn't work</h1>
+      <p>It may have been cut off when it was copied. Ask for the link again.</p>
+    </section>
+  </div></main>
+  <footer>NinongPay by Alexis Limqueco · <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a></footer>
+
+  <script>
+  // Same format as parseInaanakLink() in the app (src/lib/state.js): the details
+  // ride in the URL fragment (#d=…), which is never sent to any server.
+  // Opening a link that only differs after "#" doesn't reload the page: do it.
+  window.addEventListener('hashchange', function () { location.reload(); });
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var show = function (id) { ['fill', 'made', 'open', 'bad'].forEach(function (s) { $(s).hidden = s !== id; }); };
+    var toB64Url = function (str) {
+      var bytes = new TextEncoder().encode(str), bin = '';
+      bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    var fromB64Url = function (s) {
+      var b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4);
+      var bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    };
+    var params = new URLSearchParams(location.hash.slice(1));
+    var base = location.origin + location.pathname;
+    var copy = function (text, note) {
+      var done = function () { note.hidden = false; };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, done);
+    };
+
+    var code = params.get('d');
+    if (code) {
+      try {
+        var d = JSON.parse(fromB64Url(code));
+        if (!d || d.v !== 1 || !d.name) throw new Error('bad');
+        var rows = [['Name', d.name], ['Nickname', d.nickname], ['Birthday', d.birthday], ['GCash number', d.gcash], ['Wishlist', d.wishlist], ['Note', d.note]];
+        rows.forEach(function (r) {
+          if (!r[1]) return;
+          var dt = document.createElement('dt'); dt.textContent = r[0];
+          var dd = document.createElement('dd'); dd.textContent = r[1];
+          $('details').append(dt, dd);
+        });
+        $('openApp').href = 'ninongpay://add#d=' + code;
+        $('copyBtn2').onclick = function () { copy(location.href, $('copied2')); };
+        show('open');
+      } catch (e) { show('bad'); }
+      return;
+    }
+
+    var from = (params.get('from') || '').slice(0, 40);
+    if (from) $('asker').textContent = from + ' uses NinongPay to keep track of aguinaldo and birthdays, and is asking for your child\'s details.';
+    show('fill');
+
+    $('form').onsubmit = function (e) {
+      e.preventDefault();
+      var v = function (id) { return $(id).value.trim(); };
+      var err = '';
+      if (!v('name')) err = 'Please enter the child\'s name.';
+      else if (v('wishlist') && !/^https:\/\/\S+$/i.test(v('wishlist'))) err = 'The wishlist link should start with https://';
+      if (err) { $('formErr').textContent = err; $('formErr').hidden = false; return; }
+      $('formErr').hidden = true;
+      var payload = { v: 1, name: v('name'), nickname: v('nickname'), birthday: v('birthday'), gcash: v('gcash'), wishlist: v('wishlist'), note: v('note') };
+      var link = base + '#d=' + toB64Url(JSON.stringify(payload));
+      $('madeLink').textContent = link;
+      $('copyBtn').onclick = function () { copy(link, $('copied')); };
+      $('shareBtn').hidden = !navigator.share;
+      $('shareBtn').onclick = function () { navigator.share({ title: 'NinongPay', text: 'Details for NinongPay 🎁', url: link }).catch(function () {}); };
+      show('made');
+    };
+    $('again').onclick = function (e) { e.preventDefault(); $('form').reset(); show('fill'); };
+  })();
+  </script>
+</body>
+</html>
