@@ -32,7 +32,7 @@
     <!-- 1. Parent: fill in the form -->
     <section id="fill">
       <h1>Send your child's details</h1>
-      <p id="asker">Your ninong or ninang uses NinongPay to keep track of aguinaldo and birthdays.</p>
+      <p id="asker">Your ninong or ninang uses NinongPay to keep track of aginaldo and birthdays.</p>
       <p class="muted">Only fill in what you're comfortable sharing. The details go into a link you send them yourself; they're not saved on this website.</p>
       <form id="form" novalidate>
         <label for="name">Child's full name *</label>
@@ -43,7 +43,7 @@
         <input id="birthday" type="date">
         <label for="gcash">GCash number</label>
         <input id="gcash" inputmode="tel" placeholder="09XX XXX XXXX" maxlength="20">
-        <small>The number the aguinaldo should be sent to, e.g. yours.</small>
+        <small>The number the aginaldo should be sent to, e.g. yours.</small>
         <label for="wishlist">Wishlist link</label>
         <input id="wishlist" inputmode="url" placeholder="https://shopee.ph/..." maxlength="300">
         <label for="note">Note</label>
@@ -127,7 +127,7 @@
     }
 
     var from = (params.get('from') || '').slice(0, 40);
-    if (from) $('asker').textContent = from + ' uses NinongPay to keep track of aguinaldo and birthdays, and is asking for your child\'s details.';
+    if (from) $('asker').textContent = from + ' uses NinongPay to keep track of aginaldo and birthdays, and is asking for your child\'s details.';
     show('fill');
 
     $('form').onsubmit = function (e) {
